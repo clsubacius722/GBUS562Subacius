@@ -1,0 +1,23 @@
+DRAFT - NOT SENT (prepared for Brookfield Bicycle Company to review)
+To: City of Ashford Bike Share <fleet@ashfordbikeshare.example>
+Subject: Update on your order O-1043
+Marked for a person: yes
+  - this order has a late penalty
+Reviewer: APPROVE after 0 revision(s)
+Source email: 01-northgate-controller-delay.eml
+Created: 2026-11-22 18:59:10
+
+Dear City of Ashford Bike Share,
+
+We are writing to update you on the status of your order, O-1043, for 100 units of the Commuter E.
+
+Due to a delay in a part from one of our suppliers, your order is now expected to ship 12 days later than originally planned.
+
+We apologize for this delay. We understand the importance of this order and want to keep you informed as we work to get your bicycles to you as soon as possible.
+
+If you have any questions in the meantime, please don't hesitate to reach out.
+
+Thank you for your patience and understanding.
+
+Customer Service
+Brookfield Bicycle Company

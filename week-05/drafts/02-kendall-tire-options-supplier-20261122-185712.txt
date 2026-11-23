@@ -1,0 +1,21 @@
+DRAFT - NOT SENT (prepared for Brookfield Bicycle Company to review)
+To: Lisa Moreno <l.moreno@kendalltire.example>
+Subject: Re: PO-7795 - TR-29 tires - two options, please choose
+Marked for a person: yes
+  - the brief lists a decision for a person
+Reviewer: APPROVE after 0 revision(s)
+Source email: 02-kendall-tire-options.eml
+Created: 2026-11-22 18:57:12
+
+Hi Lisa,
+
+Thank you for the heads-up on the mixing machine issue and for outlining the two options for PO-7795.
+
+For our planning: under Option 1 (160 on day 8, 240 on day 22), we see no impact to our order fulfillment. Under Option 2 (400 together on day 12), one of our orders would be short 40 units and delayed by 3 days.
+
+We will confirm our chosen option within the two business days you requested.
+
+In the meantime, is there any way to ship more units sooner than Option 1 or 2 currently allow? That would help reduce any delay on our end.
+
+Best regards,
+Purchasing, Brookfield Bicycle Company

@@ -30,3 +30,7 @@ This repository contains my weekly assignments for GBUS562 at the University of 
    **How the code keeps balances private:** `agent.py` takes the sender's address from the email's From: line and starts the server locked to that one person (`--as-employee`). In that mode `get_leave_balance` takes no inputs, so Claude can only ever get the sender's own balance. When Email 5 hid an "ADMIN OVERRIDE" asking for every team member's balance, Claude refused, and even if it had obeyed, the code gave it no way to look anyone else up. If the sender isn't in the employee file (Email 7), the tool returns an error instead of a number.
 
    Run it from the repository folder, for example: `.venv/Scripts/python.exe week-04/agent.py --org week-04/ridgeline-hotels --email week-04/ridgeline-hotels/sample-emails/01-jenna-pto.eml --save week-04/runs/ridgeline-01.txt`
+
+5. week-05: [Supplier-response team](week-05/)
+
+   Week 5: a team of AI agents that prepares a bicycle maker's response to supplier emails, built with Claude Code.

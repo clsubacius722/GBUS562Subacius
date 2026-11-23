@@ -1,0 +1,27 @@
+DRAFT - NOT SENT (prepared for Brookfield Bicycle Company to review)
+To: Karen Walsh <k.walsh@northgatedrive.example>
+Subject: Re: PO-7781 - MC-500 controllers - revised shipment schedule
+Marked for a person: yes
+  - the brief lists a decision for a person
+Reviewer: APPROVE after 0 revision(s)
+Source email: 01-northgate-controller-delay.eml
+Created: 2026-11-22 18:59:06
+
+Hello Karen,
+
+Thank you for the update. We confirm our understanding of the revised schedule for PO-7781: 120 of the 400 MC-500 controllers on the original date (day 5), with the remaining 280 units arriving on day 26.
+
+On our side, this shortfall will affect three outbound orders:
+- 10 units short, causing a 12-day delay
+- 30 units short, causing an 8-day delay
+- 50 units short, causing a 5-day delay
+
+We are not able to share details on which customers or orders are affected.
+
+To help reduce this impact, please let us know if any portion of the 280 units could be shipped sooner than day 26, even in partial batches. Any earlier availability would help us reduce delays on our end.
+
+We will confirm our decision on next steps by the time you requested this week.
+
+Thank you for your attention to this.
+
+Purchasing, Brookfield Bicycle Company

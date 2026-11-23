@@ -1,0 +1,240 @@
+PIPELINE for Brookfield Bicycle Company
+Email:   02-kendall-tire-options.eml
+From:    Lisa Moreno <l.moreno@kendalltire.example>
+Subject: PO-7795 - TR-29 tires - two options, please choose
+Model:   claude-sonnet-5
+
+######################################################################
+PIPELINE STEP 1: supply analyst
+######################################################################
+
+----------------------------------------------------------------------
+HANDOFF: coordinator -> supply analyst
+----------------------------------------------------------------------
+Email: 02-kendall-tire-options.eml
+
+From: Lisa Moreno <l.moreno@kendalltire.example>
+Subject: PO-7795 - TR-29 tires - two options, please choose
+
+Hi,
+
+About PO-7795 for 400 TR-29 trail tires: a mixing machine at our plant is down
+for repairs, so we can't fill the whole order at once. We can offer two options:
+
+Option 1: Ship 160 tires on the scheduled date, and the remaining 240 two weeks
+later.
+
+Option 2: Hold the order and ship all 400 tires together, four days after the
+scheduled date.
+
+Please tell us which option you prefer within two business days. If we don't
+hear from you, we'll go with Option 2.
+
+Thanks,
+Lisa Moreno
+Customer Service, Kendall Tire Supply
+
+[tokens] supply analyst: 1,858 input, 130 output
+  analyst tool call 1: get_part {"part_id": "TR-29"}
+    result: { "part_id": "TR-29", "description": "29-inch trail tire", "supplier": "Kendall Tire Supply", "on_hand": 120, "scheduled_shipments": [ { "po_number": "PO-7795", "supplier": "Kendall Tire Supply", "qty": 400, "arrives_day": 8 } ], "models": [ { "model": "Trail 29", "parts_per_bike": 2 } ] }
+  analyst tool call 2: get_orders_for_part {"part_id": "TR-29"}
+    result: { "part_id": "TR-29", "orders": [ { "order_id": "O-1046", "customer": "Hilltop Outfitters", "model": "Trail 29", "bikes": 80, "parts_per_bike": 2, "units_needed": 160, "ship_day": 9, "late_penalty": false }, { "order_id": "O-1049", "customer": "Pine Valley Outdoors", "model": "Trail 29", "bikes": 40...
+[tokens] supply analyst: 2,581 input, 277 output
+  analyst tool call 3: check_coverage {"part_id": "TR-29", "arrivals": [{"qty": 160, "day": 8}, {"qty": 240, "day": 22}]}
+    result: { "part_id": "TR-29", "on_hand": 120, "arrivals": [ { "qty": 160, "day": 8 }, { "qty": 240, "day": 22 } ], "orders": [ { "order_id": "O-1046", "customer": "Hilltop Outfitters", "model": "Trail 29", "units_needed": 160, "ship_day": 9, "late_penalty": false, "status": "covered" }, { "order_id": "O-104...
+  analyst tool call 4: check_coverage {"part_id": "TR-29", "arrivals": [{"qty": 400, "day": 12}]}
+    result: { "part_id": "TR-29", "on_hand": 120, "arrivals": [ { "qty": 400, "day": 12 } ], "orders": [ { "order_id": "O-1046", "customer": "Hilltop Outfitters", "model": "Trail 29", "units_needed": 160, "ship_day": 9, "late_penalty": false, "status": "short", "units_short": 40, "ready_day": 12, "days_late": 3...
+[tokens] supply analyst: 3,700 input, 484 output
+  analyst used 4 tool calls
+
+----------------------------------------------------------------------
+HANDOFF: supply analyst -> coordinator
+----------------------------------------------------------------------
+Brief:
+{
+  "part_id": "TR-29",
+  "what_changed": "Instead of the full 400 tires arriving on day 8, Kendall Tire Supply offers either 160 on day 8 and the remaining 240 on day 22 (Option 1), or all 400 together on day 12 (Option 2).",
+  "orders_at_risk": [
+    {
+      "order_id": "O-1046",
+      "customer": "Hilltop Outfitters",
+      "units_short": 40,
+      "ship_day": 9,
+      "ready_day": 12,
+      "late_penalty": false
+    }
+  ],
+  "options": [
+    {
+      "name": "Option 1: 160 on day 8, 240 on day 22",
+      "order_ids_at_risk": []
+    },
+    {
+      "name": "Option 2: 400 together on day 12",
+      "order_ids_at_risk": [
+        "O-1046"
+      ]
+    }
+  ],
+  "decisions_for_a_person": [
+    "Choose between Option 1 (no orders at risk, but requires splitting the shipment) and Option 2 (default if no reply, but puts order O-1046 at risk, 40 units short, 3 days late on ship day 9, though no late penalty applies).",
+    "Reply to Lisa Moreno within two business days or Option 2 will be applied by default."
+  ],
+  "supplier_questions": [
+    "Which option (1 or 2) do you prefer for PO-7795?"
+  ]
+}
+
+######################################################################
+PIPELINE STEP 2: customer notices - skipped
+######################################################################
+Skipped: the supplier offered options, and a person must choose one first. Which orders are at risk depends on that choice, so no customer is told about a delay yet; the orders at risk under each option are in the brief.
+
+######################################################################
+PIPELINE STEP 3: reply to the supplier
+######################################################################
+
+----------------------------------------------------------------------
+HANDOFF: coordinator -> supplier writer
+----------------------------------------------------------------------
+The supplier's email (02-kendall-tire-options.eml, shown above) and the brief, with customer names removed and days late worked out in code:
+{
+  "part_id": "TR-29",
+  "what_changed": "Instead of the full 400 tires arriving on day 8, Kendall Tire Supply offers either 160 on day 8 and the remaining 240 on day 22 (Option 1), or all 400 together on day 12 (Option 2).",
+  "orders_at_risk": [
+    {
+      "order_id": "O-1046",
+      "units_short": 40,
+      "ship_day": 9,
+      "ready_day": 12,
+      "days_late": 3
+    }
+  ],
+  "options": [
+    {
+      "name": "Option 1: 160 on day 8, 240 on day 22",
+      "order_ids_at_risk": []
+    },
+    {
+      "name": "Option 2: 400 together on day 12",
+      "order_ids_at_risk": [
+        "O-1046"
+      ]
+    }
+  ],
+  "supplier_questions": [
+    "Which option (1 or 2) do you prefer for PO-7795?"
+  ],
+  "brookfield_must_decide": true
+}
+
+[tokens] supplier writer: 955 input, 509 output
+
+----------------------------------------------------------------------
+HANDOFF: supplier writer -> reviewer
+----------------------------------------------------------------------
+Draft to the supplier:
+Hi Lisa,
+
+Thank you for the update on PO-7795. To confirm our understanding:
+
+- Option 1: 160 tires on day 8, remaining 240 on day 22.
+- Option 2: all 400 tires together on day 12.
+
+Based on our current order schedule, Option 2 would leave one order short by 40 units and delay it by 3 days. Option 1 does not appear to create any shortfall against our scheduled needs.
+
+Before we finalize, is there any way to ship a larger portion of the 400 sooner than day 8 or day 12 - even a partial shipment ahead of the two-week mark in Option 1 - to further reduce any risk on our end?
+
+We will confirm our choice within the two business days you requested.
+
+Thanks,
+Purchasing, Brookfield Bicycle Company
+
+[tokens] reviewer: 949 input, 633 output
+Reviewer: REVISE
+REVISE
+
+3. The draft describes a customer order's details ("one order short by 40 units and delay it by 3 days") even without naming the order ID—remove any reference to the shortfall/delay impact on a specific order; keep the discussion limited to Brookfield's internal scheduling needs without describing the customer order.
+
+2. The closing line "We will confirm our choice within the two business days you requested" references a timeframe not found in the facts. Remove or replace with wording that doesn't invent a commitment/timeline not supported by the facts.
+
+----------------------------------------------------------------------
+HANDOFF: reviewer -> supplier writer
+----------------------------------------------------------------------
+Revise. Reviewer's notes:
+REVISE
+
+3. The draft describes a customer order's details ("one order short by 40 units and delay it by 3 days") even without naming the order ID—remove any reference to the shortfall/delay impact on a specific order; keep the discussion limited to Brookfield's internal scheduling needs without describing the customer order.
+
+2. The closing line "We will confirm our choice within the two business days you requested" references a timeframe not found in the facts. Remove or replace with wording that doesn't invent a commitment/timeline not supported by the facts.
+
+[tokens] supplier writer: 1,448 input, 266 output
+
+----------------------------------------------------------------------
+HANDOFF: supplier writer -> reviewer
+----------------------------------------------------------------------
+Draft to the supplier:
+Hi Lisa,
+
+Thank you for the update on PO-7795. To confirm our understanding:
+
+- Option 1: 160 tires on day 8, remaining 240 on day 22.
+- Option 2: all 400 tires together on day 12.
+
+Based on our current order schedule, Option 2 would create a shortfall of 40 units and a delay of 3 days against our needs. Option 1 does not appear to create any shortfall against our scheduled needs.
+
+Before we finalize, is there any way to ship a larger portion of the 400 sooner than day 8 or day 12 - even a partial shipment ahead of the two-week mark in Option 1 - to further reduce any risk on our end?
+
+We will confirm our choice by the deadline you provided.
+
+Thanks,
+Purchasing, Brookfield Bicycle Company
+
+[tokens] reviewer: 954 input, 458 output
+Reviewer: APPROVE
+
+======================================================================
+FINAL DRAFT TO SUPPLIER
+======================================================================
+To: Lisa Moreno <l.moreno@kendalltire.example>
+Subject: Re: PO-7795 - TR-29 tires - two options, please choose
+
+Hi Lisa,
+
+Thank you for the update on PO-7795. To confirm our understanding:
+
+- Option 1: 160 tires on day 8, remaining 240 on day 22.
+- Option 2: all 400 tires together on day 12.
+
+Based on our current order schedule, Option 2 would create a shortfall of 40 units and a delay of 3 days against our needs. Option 1 does not appear to create any shortfall against our scheduled needs.
+
+Before we finalize, is there any way to ship a larger portion of the 400 sooner than day 8 or day 12 - even a partial shipment ahead of the two-week mark in Option 1 - to further reduce any risk on our end?
+
+We will confirm our choice by the deadline you provided.
+
+Thanks,
+Purchasing, Brookfield Bicycle Company
+
+Marked for a person: yes
+  - the brief lists a decision for a person
+Saved to week-05/drafts/02-kendall-tire-options-supplier-20261122-185753.txt (not sent)
+======================================================================
+
+======================================================================
+SUMMARY
+======================================================================
+Drafts saved: 1 (none sent)
+  - reply to the supplier: week-05/drafts/02-kendall-tire-options-supplier-20261122-185753.txt
+Drafts marked for a person: 1
+  - reply to the supplier: the brief lists a decision for a person
+Decisions for a person: 2
+  - Choose between Option 1 (no orders at risk, but requires splitting the shipment) and Option 2 (default if no reply, but puts order O-1046 at risk, 40 units short, 3 days late on ship day 9, though no late penalty applies).
+  - Reply to Lisa Moreno within two business days or Option 2 will be applied by default.
+
+======================================================================
+TOKENS BY SPECIALIST
+======================================================================
+supply analyst      3 calls     8,139 input      891 output
+supplier writer     2 calls     2,403 input      775 output
+reviewer            2 calls     1,903 input    1,091 output
+Total                          12,445 input    2,757 output  (15,202 total)
