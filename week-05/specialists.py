@@ -1,7 +1,9 @@
 """specialists.py - the four specialists that pipeline.py and orchestrator.py share.
 
-Each specialist reads its system prompt from week-05/brookfield-bikes/prompts on every run,
-and uses model claude-sonnet-5.
+The company is a folder laid out like week-05/brookfield-bikes (the default). Coordinators
+choose it with set_org() (their --org option). Each specialist reads its system prompt from
+that folder's prompts/ on every run, and uses model claude-sonnet-5. The data is read through
+supply_data.py, which works out the CSV column names from each header row.
 
   run_analyst(email)                   agent: uses the tools of supply_mcp_server.py (at most 10
                                        tool calls) and returns its brief as a dict (JSON)
@@ -12,20 +14,30 @@ and uses model claude-sonnet-5.
 The review step (reviewed_supplier_reply, reviewed_customer_notice) runs a writer, then the
 reviewer, and revises at most 2 times. Then code checks that no customer name is in a draft
 to a supplier and no supplier name is in a draft to a customer. Each final draft is saved in
-week-05/drafts (never sent). A draft is marked for a person if it fails that check, its order
-has a late penalty, the reviewer still says REVISE after 2 revisions, or (for a supplier
-reply) the brief lists a decision for a person.
+week-05/drafts/<company folder> (never sent), and printed once: a line FINAL DRAFT TO SUPPLIER
+or FINAL DRAFT TO CUSTOMER <order ID>, the draft, then Marked for a person: yes or no. A draft
+is marked for a person if it fails the name check, its order has a late penalty, the reviewer
+still says REVISE after 2 revisions, or (for a supplier reply) the brief lists a decision for
+a person.
 
-Every handoff between specialists is printed, and so are the tokens each call used;
-print_token_report() prints the totals per specialist.
+Every handoff between specialists is printed (the analyst's brief in full), and so are the
+tokens each call used; print_token_report() prints the totals per specialist.
+
+Two guards on the first handoff (email -> analyst's brief): after the brief, a FIRST HANDOFF
+CHECK prints the supplier's own sentences about the schedule beside the brief's what_changed
+line, and the reviewer of a supplier reply gets the supplier's email as well as the brief.
+
+Run on its own, it runs only the supply analyst, to check how it read an email:
+    .venv\\Scripts\\python.exe week-05\\specialists.py --org week-05\\copperline-coffee --email <file.eml>
 
 The Anthropic API key is read at runtime from the ANTHROPIC_API_KEY environment variable, or
 else from API-Key.txt (or APIKey.txt) in the folder above the repository. It is never
 printed or written to a file.
 """
 
+import argparse
+import asyncio
 import copy
-import csv
 import json
 import os
 import re
@@ -42,6 +54,8 @@ import anthropic
 from mcp import Client
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
+from supply_data import DEFAULT_ORG, Company, DataError
+
 MODEL = "claude-sonnet-5"
 MAX_TOKENS = 16000
 MAX_TOOL_CALLS = 10
@@ -49,20 +63,42 @@ MAX_REVISIONS = 2
 PREVIEW_CHARS = 300
 
 WEEK_DIR = Path(__file__).resolve().parent
-DATA_DIR = WEEK_DIR / "brookfield-bikes"
-PROMPTS_DIR = DATA_DIR / "prompts"
-DRAFTS_DIR = WEEK_DIR / "drafts"
 SERVER = WEEK_DIR / "supply_mcp_server.py"
 SERVER_LOG = Path(tempfile.gettempdir()) / "supply_mcp_server.log"  # server messages, kept out of the output
 KEY_DIR = WEEK_DIR.parent.parent  # the folder above the repository
 API_KEY_FILES = [KEY_DIR / "API-Key.txt", KEY_DIR / "APIKey.txt"]
-COMPANY = "Brookfield Bicycle Company"
+DRAFTS_ROOT = WEEK_DIR / "drafts"
 
 RULE = "-" * 70
 
 
 class SpecialistError(Exception):
     """A failure to report in one line (no traceback)."""
+
+
+# The company being worked on. set_org() changes all of these together.
+ORG: Company
+DATA_DIR: Path
+PROMPTS_DIR: Path
+DRAFTS_DIR: Path
+COMPANY: str
+
+
+def set_org(folder: str | Path = DEFAULT_ORG) -> Company:
+    """Point the specialists at one company folder: its data, its prompts, its drafts folder."""
+    global ORG, DATA_DIR, PROMPTS_DIR, DRAFTS_DIR, COMPANY
+    try:
+        company = Company(folder)
+        company.columns_report()  # fail now if the columns can't be worked out
+    except DataError as e:
+        raise SpecialistError(str(e))
+    ORG, DATA_DIR, PROMPTS_DIR = company, company.folder, company.prompts_dir
+    DRAFTS_DIR = DRAFTS_ROOT / company.folder.name
+    COMPANY = company.name
+    return company
+
+
+set_org(DEFAULT_ORG)
 
 
 # ---------------------------------------------------------------------------
@@ -98,25 +134,21 @@ def read_prompt(name: str) -> str:
     return (PROMPTS_DIR / f"{name}.txt").read_text(encoding="utf-8-sig").strip()
 
 
-def read_csv(name: str) -> list[dict]:
-    with (DATA_DIR / name).open(encoding="utf-8-sig", newline="") as f:
-        return [{k.strip(): (v or "").strip() for k, v in row.items() if k} for row in csv.DictReader(f)]
-
-
 def customer_names() -> list[str]:
-    return sorted({r["customer"] for r in read_csv("orders.csv") if r["customer"]})
+    return ORG.customer_names()
 
 
 def supplier_names() -> list[str]:
-    names = {r["supplier"] for r in read_csv("suppliers.csv")} | {r["supplier"] for r in read_csv("parts.csv")}
-    return sorted(n for n in names if n)
+    return ORG.supplier_names()
 
 
 def find_order(order_id: str) -> dict:
-    for row in read_csv("orders.csv"):
-        if row["order_id"].upper() == str(order_id).strip().upper():
-            return row
-    raise SpecialistError(f"The brief names order {order_id}, which is not in orders.csv.")
+    """The order from orders.csv, with the same keys for every company: order_id, customer,
+    contact_email, product, quantity, ship_day, late_penalty (True or False)."""
+    order = ORG.find_order(order_id)
+    if order is None:
+        raise SpecialistError(f"The brief names order {order_id}, which is not in orders.csv.")
+    return order
 
 
 def read_email(path: Path) -> dict:
@@ -287,7 +319,7 @@ async def run_analyst(email: dict) -> dict:
     handoff("coordinator", "supply analyst", f"Email: {email['path'].name}\n\n{email_text(email)}")
     print()
 
-    params = StdioServerParameters(command=sys.executable, args=[str(SERVER)])
+    params = StdioServerParameters(command=sys.executable, args=[str(SERVER), "--org", str(DATA_DIR)])
     with SERVER_LOG.open("w", encoding="utf-8") as server_log:
         async with Client(stdio_client(params, errlog=server_log)) as mcp:
             mcp_tools = (await mcp.list_tools()).tools
@@ -327,7 +359,39 @@ async def run_analyst(email: dict) -> dict:
     brief = parse_brief(response_text(response))
     print(f"  analyst used {tool_calls} tool call{'s' if tool_calls != 1 else ''}")
     handoff("supply analyst", "coordinator", "Brief:\n" + as_json(brief))
+    print_first_handoff_check(email, brief)
     return brief
+
+
+# Guard for the first handoff: the supplier's own words about the schedule, beside the brief.
+SCHEDULE_WORDS = re.compile(r"\b(ship\w*|deliver\w*|arriv\w*|schedul\w*|later|after|before|delay\w*|"
+                            r"late|days?|weeks?|option\s+\w+|hold|together|follow\w*|on time|on track)\b",
+                            re.IGNORECASE)
+
+
+def schedule_sentences(body: str) -> list[str]:
+    """The sentences of the email that say what will arrive and when (a number or a schedule
+    phrase plus a schedule word), in the supplier's own words."""
+    flat = " ".join(body.split())
+    sentences = re.split(r"(?<=[.!?])\s+", flat)
+    found = []
+    for s in sentences:
+        s = re.sub(r"^(hello|hi|hey|dear [^,]*|good (morning|afternoon))[,!]?\s+", "", s, flags=re.IGNORECASE)
+        has_amount = re.search(r"\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|"
+                               r"scheduled date|on schedule|on track)\b", s, re.IGNORECASE)
+        if has_amount and SCHEDULE_WORDS.search(s):
+            found.append(s)
+    return found
+
+
+def print_first_handoff_check(email: dict, brief: dict) -> None:
+    print(f"\n{RULE}\nFIRST HANDOFF CHECK: the supplier's words beside the brief's what_changed\n{RULE}")
+    print("Supplier wrote:")
+    for s in schedule_sentences(email["body"]) or ["(no sentence about quantities or dates found)"]:
+        print(f'  "{s}"')
+    print("Brief says (what_changed):")
+    print(f'  "{brief.get("what_changed", "(missing)")}"')
+    print("Check: does the brief read the new schedule the way the supplier meant it?")
 
 
 # ---------------------------------------------------------------------------
@@ -370,15 +434,32 @@ def supplier_brief(brief: dict) -> dict:
     - days_late for each order at risk worked out in code (ready_day - ship_day), so no model
       has to do that arithmetic;
     - decisions_for_a_person (internal notes that can mention penalties or plans) replaced by
-      brookfield_must_decide: true or false."""
+      we_must_decide: true or false;
+    - impact_on_our_orders: one plain sentence, worked out in code from the brief, so that a
+      change with no orders at risk is never described as having an impact."""
     safe = remove_customer_names(brief)
-    for order in safe.get("orders_at_risk") or []:
+    at_risk = safe.get("orders_at_risk") or []
+    for order in at_risk:
         try:
             order["days_late"] = int(order["ready_day"]) - int(order["ship_day"])
         except (KeyError, TypeError, ValueError):
             order["days_late"] = "not yet known"
-    safe["brookfield_must_decide"] = bool(safe.pop("decisions_for_a_person", None))
+    safe["we_must_decide"] = bool(safe.pop("decisions_for_a_person", None))
+    safe["impact_on_our_orders"] = impact_sentence(at_risk, options_pending(brief))
     return safe
+
+
+def impact_sentence(at_risk: list[dict], options: bool) -> str:
+    if options:
+        return ("Depends on the option chosen: see options for the orders each one would put at risk. "
+                "No option has been chosen.")
+    if not at_risk:
+        return "None. No customer orders are at risk from this change; every order is still covered."
+    short = sum(int(o.get("units_short") or 0) for o in at_risk)
+    days = sorted(o["days_late"] for o in at_risk if isinstance(o.get("days_late"), int))
+    late = (f", {days[0]} to {days[-1]} days late" if len(set(days)) > 1
+            else f", {days[0]} days late" if days else "")
+    return f"{len(at_risk)} customer order(s) at risk, {short} units short in total{late}."
 
 
 def revision_note(previous: str, feedback: str) -> str:
@@ -416,14 +497,17 @@ def customer_facts(order: dict) -> dict:
     no other customer, no penalty or contract terms, and no internal day numbers (customers
     don't know our "day 26"): just how many days later than planned it should ship."""
     row = find_order(order["order_id"])
-    ship_day = int(row["ship_in_days"])
     ready_day = order.get("ready_day")
+    try:
+        days_late = int(ready_day) - row["ship_day"]
+    except (TypeError, ValueError):
+        days_late = "not yet known"
     return {
         "order_id": row["order_id"],
         "customer": row["customer"],
-        "model": row["model"],
-        "quantity": int(row["qty"]),
-        "days_later_than_planned": (int(ready_day) - ship_day) if ready_day is not None else "not yet known",
+        "product": row["product"],
+        "quantity": row["quantity"],
+        "days_later_than_planned": days_late,
     }
 
 
@@ -452,7 +536,8 @@ async def review(draft: str, facts: dict, recipient: str) -> tuple[bool, str]:
     content = (f"Recipient: {recipient}\n\n<facts>\n{as_json(facts)}\n</facts>\n\n"
                f"<draft>\n{draft}\n</draft>")
     writer = "supplier writer" if recipient == "supplier" else "customer writer"
-    handoff(writer, "reviewer", f"Draft to the {recipient}:\n{draft}")
+    with_email = " (the reviewer also gets the supplier's email)" if "supplier_email" in facts else ""
+    handoff(writer, "reviewer", f"Draft to the {recipient}{with_email}:\n{draft}")
     print()
     response = await call_claude("reviewer", system=read_prompt("reviewer"),
                                  messages=[{"role": "user", "content": content}])
@@ -488,7 +573,8 @@ class Draft:
 
 GENERIC_FIRST_WORDS = {"the", "city", "main", "blue", "green", "red", "pine", "first", "north", "south",
                        "east", "west", "central", "national", "united", "general", "american", "global",
-                       "royal", "grand", "golden", "silver", "state", "county", "town", "village", "union"}
+                       "royal", "grand", "golden", "silver", "state", "county", "town", "village", "union",
+                       "morning", "evening", "bright", "good", "great", "best", "happy", "daily", "fresh"}
 
 
 def names_in(text: str, names: list[str]) -> list[str]:
@@ -526,15 +612,15 @@ def save_draft(draft: Draft, email: dict) -> None:
 
 
 def print_final(draft: Draft) -> None:
+    """The final draft, printed once: the FINAL DRAFT line, the draft, the Marked line."""
     print(f"\n{'=' * 70}")
     print("FINAL DRAFT TO SUPPLIER" if draft.recipient == "supplier"
           else f"FINAL DRAFT TO CUSTOMER {draft.order_id}")
-    print("=" * 70)
     print(f"To: {draft.to}\nSubject: {draft.subject}\n")
     print(draft.text)
-    print(f"\nMarked for a person: {'yes' if draft.for_a_person else 'no'}")
+    print(f"Marked for a person: {'yes' if draft.for_a_person else 'no'}")
     for r in draft.reasons:
-        print(f"  - {r}")
+        print(f"  Reason: {r}")
     if draft.path is not None:
         print(f"Saved to {shown_path(draft.path)} (not sent)")
     print("=" * 70)
@@ -562,7 +648,9 @@ async def reviewed_supplier_reply(email: dict, brief: dict) -> Draft:
     if text.strip().upper() == "NO REPLY NEEDED":
         print("Supplier writer: NO REPLY NEEDED (nothing to review or save)")
     else:
-        facts = supplier_brief(brief)
+        # Guard for the first handoff: the reviewer also gets the supplier's own email, so it can
+        # check the reply (and the brief's reading of the schedule) against what was actually said.
+        facts = {"supplier_email": email_text(email), **supplier_brief(brief)}
         draft = await review_loop(draft, facts,
                                   lambda prev, notes: write_supplier_reply(email, brief, prev, notes))
         leaked = names_in(draft.text, customer_names())
@@ -590,8 +678,40 @@ async def reviewed_customer_notice(order: dict, email: dict) -> Draft:
         draft.reasons.append(f"name check failed: names supplier(s) {', '.join(leaked)}")
     if others:
         draft.reasons.append(f"name check failed: names other customer(s) {', '.join(others)}")
-    if row["late_penalty"].lower() in ("yes", "y", "true", "1"):
+    if row["late_penalty"]:
         draft.reasons.append("this order has a late penalty")
     save_draft(draft, email)
     print_final(draft)
     return draft
+
+
+# ---------------------------------------------------------------------------
+# Run on its own: the supply analyst only
+# ---------------------------------------------------------------------------
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run only the supply analyst on one supplier email and print its brief.")
+    parser.add_argument("--email", required=True, help="path of one supplier email (.eml)")
+    parser.add_argument("--org", metavar="FOLDER", default=str(DEFAULT_ORG),
+                        help="company folder laid out like week-05/brookfield-bikes (default: week-05/brookfield-bikes)")
+    parser.add_argument("--save", metavar="FILE", help="also write everything printed to FILE (UTF-8)")
+    args = parser.parse_args()
+
+    save_file = start_output(args.save)
+    try:
+        set_org(args.org)
+        print(f"SUPPLY ANALYST for {COMPANY}\nColumns:\n{ORG.columns_report()}")
+        asyncio.run(run_analyst(read_email(Path(args.email))))
+        print_token_report()
+    except SpecialistError as e:
+        print(f"\nError: {e}", file=sys.stderr)
+        sys.exit(1)
+    finally:
+        if save_file is not None:
+            sys.stdout.flush()
+            save_file.close()
+            sys.stdout, sys.stderr = sys.__stdout__, sys.__stderr__
+
+
+if __name__ == "__main__":
+    main()

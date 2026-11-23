@@ -1,0 +1,156 @@
+ORCHESTRATOR for Copperline Coffee Machines
+Email:   03-ashgrove-burr-delay.eml
+From:    Priya Raman <p.raman@ashgroveprecision.example>
+Subject: PO-5531 - BR-64 burr sets - arriving 3 days late
+Model:   claude-sonnet-5
+Company: copperline-coffee, columns worked out from each header row:
+  parts.csv: stock on hand=on_hand, supplier=supplier, part ID=part_id, description=description
+  inbound.csv: arrival day=arrives_in_days, quantity=qty, supplier=supplier, part ID=part_id, PO number=po_number
+  bill-of-materials.csv: parts per unit=per_unit, part ID=part_id, product=product
+  orders.csv: contact email=contact_email, late penalty=late_penalty, ship day=ship_by_day, quantity=units, order ID=order_id, product=product, customer=customer
+  suppliers.csv: contact email=contact_email, supplier=supplier, contact name=contact_name, part ID=part_id
+Tools:   run_supply_analyst, draft_supplier_reply, draft_customer_notice, finish
+
+[tokens] orchestrator: 1,476 input, 50 output
+
+**********************************************************************
+ORCHESTRATOR CHOICE 1: run_supply_analyst
+**********************************************************************
+
+----------------------------------------------------------------------
+HANDOFF: coordinator -> supply analyst
+----------------------------------------------------------------------
+Email: 03-ashgrove-burr-delay.eml
+
+From: Priya Raman <p.raman@ashgroveprecision.example>
+Subject: PO-5531 - BR-64 burr sets - arriving 3 days late
+
+Hello,
+
+A heat-treatment furnace at our plant needed an unplanned repair, so PO-5531
+for 120 BR-64 burr sets will arrive 3 days after the scheduled date. The full
+quantity will ship together.
+
+Please let me know if this causes any problems on your side.
+
+Best,
+Priya Raman
+Order Management, Ashgrove Precision
+
+[tokens] supply analyst: 1,781 input, 125 output
+  analyst tool call 1: get_part {"part_id": "BR-64"}
+    result: { "part_id": "BR-64", "description": "64 mm burr set", "supplier": "Ashgrove Precision", "on_hand": 70, "scheduled_shipments": [ { "po_number": "PO-5531", "supplier": "Ashgrove Precision", "qty": 120, "arrives_day": 10 } ], "products": [ { "product": "Grinder 64", "parts_per_unit": 1 } ] }
+  analyst tool call 2: get_orders_for_part {"part_id": "BR-64"}
+    result: { "part_id": "BR-64", "orders": [ { "order_id": "O-2206", "customer": "Grindstone Coffee Bar", "product": "Grinder 64", "quantity": 30, "parts_per_unit": 1, "units_needed": 30, "ship_day": 8, "late_penalty": false }, { "order_id": "O-2207", "customer": "Union Market Grocers", "product": "Grinder 64"...
+[tokens] supply analyst: 2,499 input, 115 output
+  analyst tool call 3: check_coverage {"part_id": "BR-64", "arrivals": [{"qty": 120, "day": 13}]}
+    result: { "part_id": "BR-64", "on_hand": 70, "arrivals": [ { "qty": 120, "day": 13 } ], "orders": [ { "order_id": "O-2206", "customer": "Grindstone Coffee Bar", "product": "Grinder 64", "units_needed": 30, "ship_day": 8, "late_penalty": false, "status": "covered" }, { "order_id": "O-2207", "customer": "Unio...
+[tokens] supply analyst: 2,980 input, 156 output
+  analyst used 3 tool calls
+
+----------------------------------------------------------------------
+HANDOFF: supply analyst -> coordinator
+----------------------------------------------------------------------
+Brief:
+{
+  "part_id": "BR-64",
+  "what_changed": "PO-5531's 120 BR-64 burr sets will now arrive on day 13 (3 days later than the originally scheduled day 10), shipping in one full batch.",
+  "orders_at_risk": [],
+  "options": [],
+  "decisions_for_a_person": [],
+  "supplier_questions": [
+    "Let them know if the 3-day delay causes any problems on our side."
+  ]
+}
+
+[tokens] orchestrator: 1,667 input, 78 output
+
+**********************************************************************
+ORCHESTRATOR CHOICE 2: draft_supplier_reply
+**********************************************************************
+
+----------------------------------------------------------------------
+HANDOFF: coordinator -> supplier writer
+----------------------------------------------------------------------
+The supplier's email (03-ashgrove-burr-delay.eml, shown above) and the brief, with customer names removed and days late worked out in code:
+{
+  "part_id": "BR-64",
+  "what_changed": "PO-5531's 120 BR-64 burr sets will now arrive on day 13 (3 days later than the originally scheduled day 10), shipping in one full batch.",
+  "orders_at_risk": [],
+  "options": [],
+  "supplier_questions": [
+    "Let them know if the 3-day delay causes any problems on our side."
+  ],
+  "we_must_decide": false,
+  "impact_on_our_orders": "None. No customer orders are at risk from this change; every order is still covered."
+}
+
+[tokens] supplier writer: 708 input, 189 output
+
+----------------------------------------------------------------------
+HANDOFF: supplier writer -> reviewer
+----------------------------------------------------------------------
+Draft to the supplier:
+Hello Priya,
+
+Thank you for the update. We confirm the change: PO-5531's 120 BR-64 burr sets will now arrive on day 13 instead of day 10, shipping as a single full batch.
+
+Based on our current order coverage, this delay does not put any of our orders at risk and causes no problems on our side.
+
+Please proceed as planned. If anything changes further, let us know as soon as possible.
+
+Best regards,
+Purchasing, Copperline Coffee Machines
+
+[tokens] reviewer: 688 input, 278 output
+Reviewer: APPROVE
+
+======================================================================
+FINAL DRAFT TO SUPPLIER
+To: Priya Raman <p.raman@ashgroveprecision.example>
+Subject: Re: PO-5531 - BR-64 burr sets - arriving 3 days late
+
+Hello Priya,
+
+Thank you for the update. We confirm the change: PO-5531's 120 BR-64 burr sets will now arrive on day 13 instead of day 10, shipping as a single full batch.
+
+Based on our current order coverage, this delay does not put any of our orders at risk and causes no problems on our side.
+
+Please proceed as planned. If anything changes further, let us know as soon as possible.
+
+Best regards,
+Purchasing, Copperline Coffee Machines
+Marked for a person: no
+Saved to week-05/drafts/copperline-coffee/03-ashgrove-burr-delay-supplier-20261122-192455.txt (not sent)
+======================================================================
+
+[tokens] orchestrator: 1,986 input, 192 output
+
+**********************************************************************
+ORCHESTRATOR CHOICE 3: finish {"summary": "Ashgrove Precision notified that PO-5531 (120 BR-64 burr sets) will arrive 3 days late (day 13 instead of day 10), shipping as one full batch. Analyst confirmed no customer orders are at risk from this delay. A reply to the supplier has been drafted confirming we have no issue, and saved for review. No further action or decision needed.", "person_must_decide": false}
+**********************************************************************
+
+======================================================================
+The orchestrator called finish.
+Orchestrator tool calls: 3
+Person must decide: no
+Orchestrator's summary for a person:
+Ashgrove Precision notified that PO-5531 (120 BR-64 burr sets) will arrive 3 days late (day 13 instead of day 10), shipping as one full batch. Analyst confirmed no customer orders are at risk from this delay. A reply to the supplier has been drafted confirming we have no issue, and saved for review. No further action or decision needed.
+Specialists used: supply analyst (yes); drafts: reply to the supplier
+
+======================================================================
+SUMMARY
+======================================================================
+Drafts saved: 1 (none sent)
+  - reply to the supplier: week-05/drafts/copperline-coffee/03-ashgrove-burr-delay-supplier-20261122-192455.txt
+Drafts marked for a person: 0
+Decisions for a person: 0
+
+======================================================================
+TOKENS BY SPECIALIST
+======================================================================
+orchestrator        3 calls     5,129 input      320 output
+supply analyst      3 calls     7,260 input      396 output
+supplier writer     1 call        708 input      189 output
+reviewer            1 call        688 input      278 output
+Total                          13,785 input    1,183 output  (14,968 total)

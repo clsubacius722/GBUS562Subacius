@@ -1,24 +1,27 @@
-"""orchestrator.py - the agent coordinator for Brookfield's response to one supplier email.
+"""orchestrator.py - the agent coordinator for a company's response to one supplier email.
 
-Here Claude (claude-sonnet-5) decides which specialists to use. Its system prompt is
-week-05/brookfield-bikes/prompts/orchestrator.txt (read on every run), and it has four tools:
+Here Claude (claude-sonnet-5) decides which specialists to use. Its system prompt is the
+company folder's prompts/orchestrator.txt (read on every run), and it has four tools:
   run_supply_analyst       runs the supply analyst (specialists.run_analyst) on the email
   draft_supplier_reply     drafts a reply to the supplier from the analyst's brief
   draft_customer_notice    drafts a notice to the customer of one order at risk (order_id)
   finish                   ends the job: a summary for a person, and whether a person must decide
 Both draft tools go through the same review step as the pipeline (writer -> reviewer, at most
-2 revisions, name check in code, saved in week-05/drafts, never sent). Code also checks that
+2 revisions, name check in code, saved in week-05/drafts/<company folder>, never sent). Code also checks that
 the analyst ran before any draft, that a customer notice is only for an order the brief lists
 as at risk, that no customer notice is drafted while the supplier's options are waiting for a
-person to choose, and that nothing is drafted twice.
+person to choose, and that nothing is drafted twice. When it calls finish, code checks that
+every order at risk has a notice and that the supplier has a reply if any order is at risk or
+it offered options; if not, finish returns what is missing.
 
 It stops after 10 tool calls, prints each choice the orchestrator makes, and ends with the
 same summary as the pipeline.
 
 Usage (from the repository folder):
     .venv\\Scripts\\python.exe week-05\\orchestrator.py --email week-05\\brookfield-bikes\\supplier-emails\\01-northgate-controller-delay.eml
-    .venv\\Scripts\\python.exe week-05\\orchestrator.py --email <file.eml> --save week-05\\runs\\<name>.txt
+    .venv\\Scripts\\python.exe week-05\\orchestrator.py --org week-05\\copperline-coffee --email week-05\\copperline-coffee\\supplier-emails\\01-danforth-pump-delay.eml --save week-05\\runs\\copperline-01-orchestrator.txt
 
+  --org FOLDER   company folder laid out like week-05/brookfield-bikes (default: week-05/brookfield-bikes)
   --email FILE   one supplier email (.eml)
   --save FILE    also write everything printed to FILE (UTF-8)
 """
@@ -59,14 +62,14 @@ TOOLS = [
                         "orders are late depends on that choice."),
         "input_schema": {
             "type": "object",
-            "properties": {"order_id": {"type": "string", "description": "One order ID from the brief's orders_at_risk, such as O-1043."}},
+            "properties": {"order_id": {"type": "string", "description": "One order ID from the brief's orders_at_risk."}},
             "required": ["order_id"],
             "additionalProperties": False,
         },
     },
     {
         "name": "finish",
-        "description": "End the job, with a short summary for Brookfield's purchasing manager and whether a person needs to make a decision.",
+        "description": "End the job, with a short summary for the purchasing manager and whether a person needs to make a decision.",
         "input_schema": {
             "type": "object",
             "properties": {
@@ -100,6 +103,25 @@ class Job:
             "saved": draft.path is not None,
         }, ensure_ascii=False)
 
+    def missing_drafts(self) -> list[str]:
+        """What the brief calls for that hasn't been drafted. Checked when the orchestrator calls
+        finish: every order at risk needs a customer notice (unless the supplier's options wait for
+        a person), and the supplier needs a reply if any order is at risk or it offered options.
+        With no brief, or nothing at risk and no options, nothing is required."""
+        if self.brief is None:
+            return []
+        missing = []
+        at_risk = [str(o.get("order_id", "")).upper() for o in self.brief.get("orders_at_risk") or []]
+        if not sp.options_pending(self.brief):
+            noticed = {d.order_id.upper() for d in self.drafts if d.recipient == "customer"}
+            lacking = [o for o in at_risk if o and o not in noticed]
+            if lacking:
+                missing.append(f"orders at risk without a customer notice: {', '.join(lacking)}")
+        if (at_risk or sp.options_pending(self.brief)) and not any(d.recipient == "supplier" for d in self.drafts):
+            missing.append("no reply to the supplier yet, though the email changes what arrives for orders at risk "
+                           "or asks for a choice")
+        return missing
+
     async def run(self, name: str, tool_input: dict) -> tuple[str, bool]:
         """Run one tool. Returns (result text, is_error)."""
         if name == "run_supply_analyst":
@@ -109,6 +131,9 @@ class Job:
             return json.dumps(self.brief, ensure_ascii=False), False
 
         if name == "finish":
+            missing = self.missing_drafts()
+            if missing:
+                return ("Not finished yet: " + "; ".join(missing) + ". Draft these, then call finish."), True
             self.finished = {"summary": str(tool_input.get("summary", "")).strip(),
                              "person_must_decide": bool(tool_input.get("person_must_decide"))}
             return "Finished.", False
@@ -144,6 +169,7 @@ async def run_orchestrator(email: dict) -> None:
     print(f"From:    {email['from_name']} <{email['from_address']}>")
     print(f"Subject: {email['subject']}")
     print(f"Model:   {sp.MODEL}")
+    print(f"Company: {sp.DATA_DIR.name}, columns worked out from each header row:\n{sp.ORG.columns_report()}")
     print(f"Tools:   {', '.join(t['name'] for t in TOOLS)}")
 
     job = Job(email)
@@ -197,13 +223,16 @@ async def run_orchestrator(email: dict) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Prepare Brookfield's response to one supplier email (orchestrator agent).")
+    parser = argparse.ArgumentParser(description="Prepare a company's response to one supplier email (orchestrator agent).")
     parser.add_argument("--email", required=True, help="path of one supplier email (.eml)")
+    parser.add_argument("--org", metavar="FOLDER", default=str(sp.DEFAULT_ORG),
+                        help="company folder laid out like week-05/brookfield-bikes (default: week-05/brookfield-bikes)")
     parser.add_argument("--save", metavar="FILE", help="also write everything printed to FILE (UTF-8)")
     args = parser.parse_args()
 
     save_file = sp.start_output(args.save)
     try:
+        sp.set_org(args.org)
         asyncio.run(run_orchestrator(sp.read_email(Path(args.email))))
     except sp.SpecialistError as e:
         print(f"\nError: {e}", file=sys.stderr)

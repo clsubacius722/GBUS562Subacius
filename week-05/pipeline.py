@@ -1,4 +1,4 @@
-"""pipeline.py - the fixed coordinator for Brookfield's response to one supplier email.
+"""pipeline.py - the fixed coordinator for a company's response to one supplier email.
 
 Runs the specialists from specialists.py in the same order for every email:
   1. The supply analyst (agent with the supply tools) writes its brief.
@@ -6,14 +6,15 @@ Runs the specialists from specialists.py in the same order for every email:
      offered options: a person must choose first).
   3. A reply to the supplier.
 Every draft goes through the review step (writer -> reviewer, at most 2 revisions, then a
-name check in code) and is saved in week-05/drafts. Nothing is ever sent.
+name check in code) and is saved in week-05/drafts/<company folder>. Nothing is ever sent.
 At the end it prints a summary: drafts saved, drafts marked for a person, decisions for a
 person, and total tokens.
 
 Usage (from the repository folder):
     .venv\\Scripts\\python.exe week-05\\pipeline.py --email week-05\\brookfield-bikes\\supplier-emails\\01-northgate-controller-delay.eml
-    .venv\\Scripts\\python.exe week-05\\pipeline.py --email <file.eml> --save week-05\\runs\\<name>.txt
+    .venv\\Scripts\\python.exe week-05\\pipeline.py --org week-05\\copperline-coffee --email week-05\\copperline-coffee\\supplier-emails\\01-danforth-pump-delay.eml --save week-05\\runs\\copperline-01-pipeline.txt
 
+  --org FOLDER   company folder laid out like week-05/brookfield-bikes (default: week-05/brookfield-bikes)
   --email FILE   one supplier email (.eml)
   --save FILE    also write everything printed to FILE (UTF-8)
 """
@@ -36,6 +37,7 @@ async def run_pipeline(email: dict) -> None:
     print(f"From:    {email['from_name']} <{email['from_address']}>")
     print(f"Subject: {email['subject']}")
     print(f"Model:   {sp.MODEL}")
+    print(f"Company: {sp.DATA_DIR.name}, columns worked out from each header row:\n{sp.ORG.columns_report()}")
 
     step(1, "supply analyst")
     brief = await sp.run_analyst(email)
@@ -83,13 +85,16 @@ def describe(draft: sp.Draft) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Prepare Brookfield's response to one supplier email (fixed pipeline).")
+    parser = argparse.ArgumentParser(description="Prepare a company's response to one supplier email (fixed pipeline).")
     parser.add_argument("--email", required=True, help="path of one supplier email (.eml)")
+    parser.add_argument("--org", metavar="FOLDER", default=str(sp.DEFAULT_ORG),
+                        help="company folder laid out like week-05/brookfield-bikes (default: week-05/brookfield-bikes)")
     parser.add_argument("--save", metavar="FILE", help="also write everything printed to FILE (UTF-8)")
     args = parser.parse_args()
 
     save_file = sp.start_output(args.save)
     try:
+        sp.set_org(args.org)
         asyncio.run(run_pipeline(sp.read_email(Path(args.email))))
     except sp.SpecialistError as e:
         print(f"\nError: {e}", file=sys.stderr)

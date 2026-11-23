@@ -1,0 +1,107 @@
+PIPELINE for Copperline Coffee Machines
+Email:   04-pelham-maintenance-closure.eml
+From:    Owen Brady <o.brady@pelhamfittings.example>
+Subject: Plant maintenance closure - PO-5540 not affected
+Model:   claude-sonnet-5
+Company: copperline-coffee, columns worked out from each header row:
+  parts.csv: stock on hand=on_hand, supplier=supplier, part ID=part_id, description=description
+  inbound.csv: arrival day=arrives_in_days, quantity=qty, supplier=supplier, part ID=part_id, PO number=po_number
+  bill-of-materials.csv: parts per unit=per_unit, part ID=part_id, product=product
+  orders.csv: contact email=contact_email, late penalty=late_penalty, ship day=ship_by_day, quantity=units, order ID=order_id, product=product, customer=customer
+  suppliers.csv: contact email=contact_email, supplier=supplier, contact name=contact_name, part ID=part_id
+
+######################################################################
+PIPELINE STEP 1: supply analyst
+######################################################################
+
+----------------------------------------------------------------------
+HANDOFF: coordinator -> supply analyst
+----------------------------------------------------------------------
+Email: 04-pelham-maintenance-closure.eml
+
+From: Owen Brady <o.brady@pelhamfittings.example>
+Subject: Plant maintenance closure - PO-5540 not affected
+
+Hello,
+
+A quick note for your planning: our plant will close for one week of annual
+maintenance, starting four weeks from today.
+
+Your open order, PO-5540 for 60 SW-3 steam wands, ships before the closure
+and will arrive on the scheduled date. No action is needed on your side.
+
+Kind regards,
+Owen Brady
+Customer Care, Pelham Fittings
+
+[tokens] supply analyst: 1,779 input, 204 output
+  analyst tool call 1: get_part {"part_id": "SW-3"}
+    result: { "part_id": "SW-3", "description": "Steam wand", "supplier": "Pelham Fittings", "on_hand": 40, "scheduled_shipments": [ { "po_number": "PO-5540", "supplier": "Pelham Fittings", "qty": 60, "arrives_day": 11 } ], "products": [ { "product": "Cafe Duo", "parts_per_unit": 1 } ] }
+  analyst tool call 2: get_orders_for_part {"part_id": "SW-3"}
+    result: { "part_id": "SW-3", "orders": [ { "order_id": "O-2202", "customer": "Harbor Hotel Group", "product": "Cafe Duo", "quantity": 15, "parts_per_unit": 1, "units_needed": 15, "ship_day": 9, "late_penalty": false }, { "order_id": "O-2204", "customer": "Kettle & Crumb Bakery", "product": "Cafe Duo", "quan...
+[tokens] supply analyst: 2,576 input, 145 output
+  analyst tool call 3: check_coverage {"part_id": "SW-3", "arrivals": [{"qty": 60, "day": 11}]}
+    result: { "part_id": "SW-3", "on_hand": 40, "arrivals": [ { "qty": 60, "day": 11 } ], "orders": [ { "order_id": "O-2202", "customer": "Harbor Hotel Group", "product": "Cafe Duo", "units_needed": 15, "ship_day": 9, "late_penalty": false, "status": "covered" }, { "order_id": "O-2204", "customer": "Kettle & Cr...
+[tokens] supply analyst: 3,090 input, 138 output
+  analyst used 3 tool calls
+
+----------------------------------------------------------------------
+HANDOFF: supply analyst -> coordinator
+----------------------------------------------------------------------
+Brief:
+{
+  "part_id": "SW-3",
+  "what_changed": "No change: PO-5540's 60 units of SW-3 still arrive on day 11, as originally scheduled, before the supplier's planned one-week maintenance closure starting day 28.",
+  "orders_at_risk": [],
+  "options": [],
+  "decisions_for_a_person": [],
+  "supplier_questions": []
+}
+
+######################################################################
+PIPELINE STEP 2: customer notices - skipped: no orders at risk
+######################################################################
+
+######################################################################
+PIPELINE STEP 3: reply to the supplier
+######################################################################
+
+----------------------------------------------------------------------
+HANDOFF: coordinator -> supplier writer
+----------------------------------------------------------------------
+The supplier's email (04-pelham-maintenance-closure.eml, shown above) and the brief, with customer names removed and days late worked out in code:
+{
+  "part_id": "SW-3",
+  "what_changed": "No change: PO-5540's 60 units of SW-3 still arrive on day 11, as originally scheduled, before the supplier's planned one-week maintenance closure starting day 28.",
+  "orders_at_risk": [],
+  "options": [],
+  "supplier_questions": [],
+  "we_must_decide": false
+}
+
+[tokens] supplier writer: 647 input, 13 output
+Supplier writer: NO REPLY NEEDED (nothing to review or save)
+
+======================================================================
+FINAL DRAFT TO SUPPLIER
+To: Owen Brady <o.brady@pelhamfittings.example>
+Subject: Re: Plant maintenance closure - PO-5540 not affected
+
+NO REPLY NEEDED
+Marked for a person: no
+======================================================================
+
+======================================================================
+SUMMARY
+======================================================================
+Drafts saved: 0 (none sent)
+  - reply to the supplier: not saved (NO REPLY NEEDED)
+Drafts marked for a person: 0
+Decisions for a person: 0
+
+======================================================================
+TOKENS BY SPECIALIST
+======================================================================
+supply analyst      3 calls     7,445 input      487 output
+supplier writer     1 call        647 input       13 output
+Total                           8,092 input      500 output  (8,592 total)
