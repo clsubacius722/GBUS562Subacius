@@ -24,3 +24,6 @@ week-04/drafts/
 
 # Week 5 team drafts (copies of the final drafts; the runs hold them)
 week-05/drafts/
+
+# Capstone runtime state (front-desk queue and holds; rebuilt by the tool)
+capstone/state/

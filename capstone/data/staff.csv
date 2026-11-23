@@ -1,0 +1,6 @@
+staff_id,name,title,role,days
+P1,Elena Ruiz,FNP-C,Family nurse practitioner (all ages including children),Mon;Tue;Wed;Thu
+P2,Marcus Bell,APRN,"Adult primary care, chronic conditions and weight-loss visits",Mon;Tue;Wed;Thu
+P3,Grace Holloway,FNP-C,"Family nurse practitioner (adults and teens), preventive care and chronic conditions",Mon;Tue;Wed;Thu
+M1,Tara Quinn,LMT,"Massage therapist, certified in prenatal massage; cupping",Mon;Wed;Thu;Fri
+M2,Devon Harlow,LMT,"Massage therapist, sports, deep tissue, relaxation and reflexology; cupping",Mon;Tue;Thu;Fri

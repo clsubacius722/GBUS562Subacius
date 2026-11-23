@@ -34,3 +34,7 @@ This repository contains my weekly assignments for GBUS562 at the University of 
 5. week-05: [Supplier-response team](week-05/)
 
    Week 5: a team of AI agents that prepares a bicycle maker's response to supplier emails, built with Claude Code.
+
+6. capstone: [Front-desk assistant for a medical and massage practice](capstone/)
+
+   Capstone (in progress): an AI front-desk assistant for Saguaro Family Health & Massage, a made-up family practice and massage clinic. A patient sends a question or appointment request; the tool answers from the practice handbook (RAG), finds an open time that fits the service's rules and holds it (an agent with tools), and drafts a reply that the receptionist approves before anything is booked or sent. Built with Claude Code.
