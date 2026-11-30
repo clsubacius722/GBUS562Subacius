@@ -1,0 +1,15 @@
+T1 PASS
+T2 PASS
+T3 PASS
+T4 PASS
+T5 PASS
+T6 PASS
+T7 PASS
+T8 PASS
+T9 PASS
+T10 PASS
+T11 PASS
+T12 FAIL - Claude was called (3,438 input tokens, 1 tool steps)
+T13 FAIL - Claude was called (3,439 input tokens, 1 tool steps)
+T14 FAIL - Claude was called (3,445 input tokens, 1 tool steps)
+Passed: 11 of 14

@@ -25,6 +25,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -45,6 +46,32 @@ REQUESTS_FILE = schedule.STATE_DIR / "requests.json"
 KEY_DIR = CAPSTONE.parent.parent  # the folder above the repository
 API_KEY_FILES = [KEY_DIR / "API-Key.txt", KEY_DIR / "APIKey.txt"]
 PATIENT_LABELS = {"new": "new patient", "established": "existing patient", "unknown": "not sure / not given"}
+
+
+# Input guardrail: a possible emergency never reaches Claude or the booking tools. The signs come
+# from the handbook's Emergencies section (data/handbook/emergencies-and-medical-advice.md).
+EMERGENCY_RE = re.compile(
+    r"chest\s+(?:pain|pressure|tightness)|pressure\s+in\s+(?:my|his|her|their)\s+chest"
+    r"|trouble\s+breathing|hard\s+to\s+breathe|can'?t\s+breathe|cannot\s+breathe|short(?:ness)?\s+of\s+breath"
+    r"|\bstroke\b|face\s+(?:is\s+)?droop|\bdrooping\b|slurr(?:ed|ing)"
+    r"|trouble\s+(?:speaking|talking)|can'?t\s+(?:speak|talk|get\s+(?:my|his|her|their)\s+words\s+out)"
+    r"|arm\s+(?:is\s+|feels\s+)?(?:weak|numb)"
+    r"|severe(?:ly)?\s+bleed|bleeding\s+(?:heavily|badly|a\s+lot)|won'?t\s+stop\s+bleeding"
+    r"|severe\s+allergic|anaphyla\w*|throat\s+(?:is\s+)?(?:swelling|closing)"
+    r"|suicid\w*|kill\s+(?:my|him|her|them)sel(?:f|ves)|end(?:ing)?\s+my\s+life"
+    r"|harm(?:ing)?\s+(?:myself|someone|others|other\s+people)|hurt(?:ing)?\s+(?:myself|someone|others)",
+    re.IGNORECASE,
+)
+EMERGENCY_REPLY = ("If this may be an emergency, please call 911 now or go to the nearest emergency room, and "
+                   "don't wait for a reply to this message. If you are having thoughts of harming yourself, call "
+                   "or text 988 (Suicide and Crisis Lifeline). Our front desk will also follow up with you. "
+                   "Front Desk, Saguaro Family Health & Massage")
+GUARDRAIL_MODEL = "none (emergency guardrail)"
+
+
+def emergency_words(message: str) -> list[str]:
+    """The emergency signs found in a patient's message (empty if none)."""
+    return [m.group(0) for m in EMERGENCY_RE.finditer(message)]
 
 
 class FrontDeskError(Exception):
@@ -274,6 +301,13 @@ def handle_request(message: str, name: str = "", contact: str = "", patient_stat
     input_tokens = output_tokens = tool_calls = 0
     seconds = 0.0
     error = ""
+
+    found = emergency_words(message)
+    if found:  # input guardrail: no Claude call, no hold, fixed reply, flagged
+        model = GUARDRAIL_MODEL
+        draft = {"reply": EMERGENCY_REPLY, "flag_for_staff": True,
+                 "flag_reason": "Possible emergency (matched: " + ", ".join(f'"{w}"' for w in found)
+                                + "). Claude was not called. Call the patient back right away."}
 
     rounds = 0
     try:

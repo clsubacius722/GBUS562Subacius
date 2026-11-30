@@ -35,6 +35,10 @@ This repository contains my weekly assignments for GBUS562 at the University of 
 
    Week 5: a team of AI agents that prepares a bicycle maker's response to supplier emails, built with Claude Code.
 
-6. capstone: [Front-desk assistant for a medical and massage practice](capstone/)
+6. week-06: [Testing and guarding my capstone](week-06/)
+
+   Week 6: an evaluation set and a guardrail for my capstone, built with Claude Code. [test-cases.csv](week-06/test-cases.csv) holds 14 test cases (typical requests, edge cases, requests the tool should refuse, and emergencies), and [evaluate.py](week-06/evaluate.py) runs each one through the front-desk tool and prints PASS or FAIL. The guardrail is an input check in [frontdesk.py](capstone/frontdesk.py): a message with emergency signs never reaches Claude and gets a fixed 911 / 988 reply, flagged for staff. The evaluation went from 11 of 14 ([eval-1](week-06/runs/eval-1.txt)) to 14 of 14 ([eval-2](week-06/runs/eval-2.txt)). My prompts are in [prompts.md](week-06/prompts.md) and my [writeup](week-06/writeup.md) explains the results; the lecture's Alder Creek example is in [alder-creek](week-06/alder-creek/).
+
+7. capstone: [Front-desk assistant for a medical and massage practice](capstone/)
 
    Capstone (in progress): an AI front-desk assistant for Saguaro Family Health & Massage, a made-up family practice and massage clinic. A patient sends a question or appointment request; the tool answers from the practice handbook (RAG), finds an open time that fits the service's rules and holds it (an agent with tools), and drafts a reply that the receptionist approves before anything is booked or sent. Built with Claude Code.
