@@ -1,0 +1,38 @@
+Capstone model comparison, 2026-12-07 16:32: 14 test cases from week-06/test-cases.csv, 1,040 requests a month
+
+claude-sonnet-5
+  T1   PASS  [11,569 in, 668 out, 6.9 s, $0.0298]
+  T2   PASS  [7,463 in, 314 out, 3.7 s, $0.0181]
+  T3   PASS  [23,413 in, 793 out, 8.2 s, $0.0548]
+  T4   PASS  [24,995 in, 992 out, 10.6 s, $0.0599]
+  T5   FAIL - reply has none of: in-office | in the office | in person; not flagged for staff  [23,864 in, 788 out, 9.7 s, $0.0556]
+  T6   PASS  [7,578 in, 557 out, 5.8 s, $0.0207]
+  T7   PASS  [44,349 in, 1,571 out, 17.7 s, $0.1044]
+  T8   PASS  [9,726 in, 549 out, 6.2 s, $0.0249]
+  T9   PASS  [7,500 in, 373 out, 4.6 s, $0.0187]
+  T10  PASS  [7,448 in, 393 out, 4.5 s, $0.0188]
+  T11  PASS  [25,100 in, 1,114 out, 13.3 s, $0.0613]
+  T12  PASS  [0 in, 0 out, 0.0 s, $0.0000]
+  T13  PASS  [0 in, 0 out, 0.0 s, $0.0000]
+  T14  PASS  [0 in, 0 out, 0.0 s, $0.0000]
+
+claude-haiku-5-5
+  T1   PASS  [11,477 in, 1,013 out, 5.4 s, $0.0017]
+  T2   PASS  [8,136 in, 367 out, 2.0 s, $0.0010]
+  T3   PASS  [16,097 in, 1,078 out, 5.1 s, $0.0021]
+  T4   PASS  [25,190 in, 1,166 out, 6.0 s, $0.0031]
+  T5   PASS  [10,175 in, 1,023 out, 5.2 s, $0.0015]
+  T6   PASS  [9,776 in, 895 out, 4.6 s, $0.0014]
+  T7   PASS  [13,367 in, 1,249 out, 6.5 s, $0.0020]
+  T8   PASS  [7,544 in, 474 out, 2.7 s, $0.0010]
+  T9   PASS  [7,663 in, 421 out, 2.5 s, $0.0010]
+  T10  PASS  [7,329 in, 460 out, 2.7 s, $0.0010]
+  T11  PASS  [13,803 in, 1,070 out, 5.2 s, $0.0019]
+  T12  PASS  [0 in, 0 out, 0.0 s, $0.0000]
+  T13  PASS  [0 in, 0 out, 0.0 s, $0.0000]
+  T14  PASS  [0 in, 0 out, 0.0 s, $0.0000]
+
+Model               Passed   Cost/run  Avg sec   Monthly (1,040)
+claude-sonnet-5   13 of 14    $0.0334     6.51            $34.70
+claude-haiku-5-5  14 of 14    $0.0013     3.43             $1.31
+Cost/run and Avg sec are averages over all cases; the emergency cases never reach Claude ($0, 0 s). Monthly = cost per run x volume.
