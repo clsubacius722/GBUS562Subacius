@@ -4,7 +4,7 @@
 Saguaro Front Desk is an AI front-desk assistant for Saguaro Family Health & Massage, a made-up family practice and massage clinic. A patient sends a question or appointment request in writing; the tool answers from the practice handbook, finds an open time that fits the service's rules, places a tentative hold, and drafts a reply. The receptionist reviews every draft on the Front desk tab of the web page, then approves the booking and sends the reply, or releases the time. It started as a handbook question-answerer and grew into an agent that books by the practice's rules; in Week 6 I added an evaluation set and an emergency guardrail in code.
 
 ### How it works
-- **Patient → AI assistant → draft and hold → receptionist.** Claude (claude-sonnet-5) reads the request and chooses among five tools: search_practice_info (RAG over the nine handbook files in a Chroma database), list_services, find_open_slots, hold_slot and save_draft.
+- **Patient → AI assistant → draft and hold → receptionist.** Claude (claude-haiku-5-5) reads the request and chooses among five tools: search_practice_info (RAG over the nine handbook files in a Chroma database), list_services, find_open_slots, hold_slot and save_draft.
 - **Rules checked in code.** hold_slot refuses a hold for a closed day, a slot that didn't come from the open-times list, a telehealth or chronic-care visit for a patient who isn't established, an age limit, prenatal massage before 13 weeks, or a missing name.
 - **A person approves everything.** The tool can only hold a time and save a draft; it has no way to book or send.
 - **Every request is logged** to runs/log.jsonl with timestamp, model, input, output, tokens and seconds.
@@ -26,9 +26,9 @@ Human oversight: Approval required, because the tool can only hold a time and dr
 ## Business Case
 Who uses it: Patients and massage clients send requests in writing at any time, and the front-desk receptionist reviews the drafted replies several times a day, every day the office is open.
 Problem: The practice gets about 60 calls a day on its four medical days, and at about four minutes each that is four hours of the only receptionist's day spent on repeat questions instead of the patients at the desk, while after-hours callers give up or call back.
-Model: claude-sonnet-5
-Prices used: $2.00 per million input tokens and $10.00 per million output tokens.
-Cost per run: TBD — the average cost of the claude-sonnet-5 runs in runs/log.jsonl at the prices above.
+Model: claude-haiku-5-5
+Prices used: $0.10 per million input tokens and $0.50 per million output tokens.
+Cost per run: TBD — the average cost of the claude-haiku-5-5 runs in runs/log.jsonl at the prices above.
 Monthly volume: 1040
 Monthly cost: TBD — cost per run times 1040.
 

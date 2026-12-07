@@ -1,7 +1,7 @@
 """frontdesk.py - the front-desk assistant for Saguaro Family Health & Massage (a made-up practice).
 
 One patient request in, one draft reply out, for a receptionist to check:
-  1. Claude (an agent, claude-sonnet-5 by default) reads the request and decides which tools to use:
+  1. Claude (an agent, claude-haiku-5-5 by default) reads the request and decides which tools to use:
        search_practice_info  RAG over the practice handbook (knowledge.py, Chroma)
        list_services         the bookable services and their rules
        find_open_slots       open times for one service (schedule.py)
@@ -15,7 +15,7 @@ One patient request in, one draft reply out, for a receptionist to check:
 
 Command line (from the repository folder):
     .venv\\Scripts\\python.exe capstone\\frontdesk.py --name "Jo Rivera" --contact jo@example.com --patient established "Can I get a massage Friday afternoon?"
-Options: --name, --contact, --patient new|established|unknown, --model (default claude-sonnet-5).
+Options: --name, --contact, --patient new|established|unknown, --model (default claude-haiku-5-5).
 
 The Anthropic API key is read at runtime from the ANTHROPIC_API_KEY environment variable, or else
 from API-Key.txt (or APIKey.txt) in the folder above the repository. It is never printed or saved.
@@ -35,7 +35,7 @@ import anthropic
 import knowledge
 import schedule
 
-MODEL = "claude-sonnet-5"
+MODEL = "claude-haiku-5-5"
 MAX_TOKENS = 16000
 MAX_TOOL_CALLS = 12
 

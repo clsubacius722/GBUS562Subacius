@@ -34,7 +34,7 @@ warm_up()
 with st.sidebar:
     st.header("Settings")
     model = st.text_input("Claude model", value=frontdesk.MODEL,
-                          help="claude-sonnet-5 by default; change it to compare models (Week 7).")
+                          help="claude-haiku-5-5 by default (chosen in Week 7); change it to try another model.")
     st.caption("Saguaro Family Health & Massage is a made-up practice for a GBUS 562 class project. "
                "All names, prices and policies are invented.")
 
