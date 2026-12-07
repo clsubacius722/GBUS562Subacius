@@ -24,7 +24,7 @@ From the repository folder, with Python 3.13:
 
 ```
 python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r capstone\requirements.txt
+.venv\Scripts\python.exe -m pip install -r Capstone\requirements.txt
 ```
 
 Put your Anthropic API key in `API-Key.txt` in the folder above the repository (or set the `ANTHROPIC_API_KEY` environment variable). The key is read at runtime and never saved in the project.
@@ -32,16 +32,16 @@ Put your Anthropic API key in `API-Key.txt` in the folder above the repository (
 Web page (Patient and Front desk tabs):
 
 ```
-.venv\Scripts\streamlit.exe run capstone\app.py
+.venv\Scripts\streamlit.exe run Capstone\app.py
 ```
 
 Command line (one request):
 
 ```
-.venv\Scripts\python.exe capstone\frontdesk.py --name "Jo Rivera" --contact 480-555-0101 --patient established "Can I get a massage Friday afternoon?"
+.venv\Scripts\python.exe Capstone\frontdesk.py --name "Jo Rivera" --contact 480-555-0101 --patient established "Can I get a massage Friday afternoon?"
 ```
 
-Every request is logged to `capstone/runs/log.jsonl`.
+Every request is logged to `Capstone/runs/log.jsonl`.
 
 ## Next Steps
 

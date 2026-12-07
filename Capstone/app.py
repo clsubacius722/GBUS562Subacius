@@ -8,7 +8,7 @@ Two tabs:
               sent; Release frees the time. Nothing is actually sent anywhere: this is a demo.
 
 Run it from the repository folder:
-    .venv\\Scripts\\streamlit.exe run capstone\\app.py
+    .venv\\Scripts\\streamlit.exe run Capstone\\app.py
 The API key stays on this computer (read by frontdesk.py at runtime); it is never in the page.
 """
 

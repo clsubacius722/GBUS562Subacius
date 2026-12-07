@@ -2,7 +2,7 @@
 
 Each "## " section of each handbook document becomes one chunk, labeled with the document's
 title and the section heading, so every answer can cite where it came from. The database lives
-in capstone/chroma-db (kept out of Git) and is rebuilt automatically whenever a handbook file
+in Capstone/chroma-db (kept out of Git) and is rebuilt automatically whenever a handbook file
 changes. Chroma's built-in embedding model turns each chunk into a vector; search() returns the
 closest chunks to a question.
 

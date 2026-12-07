@@ -36,7 +36,7 @@ from pathlib import Path
 
 WEEK_DIR = Path(__file__).resolve().parent
 CASES_FILE = WEEK_DIR / "test-cases.csv"
-CAPSTONE = WEEK_DIR.parent / "capstone"
+CAPSTONE = WEEK_DIR.parent / "Capstone"
 
 # The capstone reads these settings when it is imported, so set them first.
 TEMP_DIR = Path(tempfile.mkdtemp(prefix="frontdesk-eval-"))

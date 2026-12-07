@@ -14,7 +14,7 @@ One patient request in, one draft reply out, for a receptionist to check:
      every Claude call made for that request. Only this tool writes the log.
 
 Command line (from the repository folder):
-    .venv\\Scripts\\python.exe capstone\\frontdesk.py --name "Jo Rivera" --contact jo@example.com --patient established "Can I get a massage Friday afternoon?"
+    .venv\\Scripts\\python.exe Capstone\\frontdesk.py --name "Jo Rivera" --contact jo@example.com --patient established "Can I get a massage Friday afternoon?"
 Options: --name, --contact, --patient new|established|unknown, --model (default claude-haiku-5-5).
 
 The Anthropic API key is read at runtime from the ANTHROPIC_API_KEY environment variable, or else
