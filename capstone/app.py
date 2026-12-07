@@ -107,7 +107,7 @@ with desk_tab:
                        f"{frontdesk.PATIENT_LABELS.get(r['patient_status'], r['patient_status'])}")
             st.markdown(f"**Patient's message**\n\n> {r['message']}")
             if r["flag_for_staff"]:
-                st.warning(f"Needs attention: {r['flag_reason'] or 'see the request'}", icon="⚑")
+                st.warning(f"Needs attention: {r['flag_reason'] or 'see the request'}", icon="🚩")
             for hold_id in r["holds"]:
                 h = holds.get(hold_id)
                 if h:

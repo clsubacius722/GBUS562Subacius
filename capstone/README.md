@@ -8,7 +8,15 @@ A small family practice with a massage clinic gets about 60 calls a day on its f
 
 Demo video: coming in Week 8 (a narrated screen recording of the tool at work).
 
-Screenshot or diagram: coming soon.
+Screenshots of the web page:
+
+**Patient tab:** a patient or massage client writes a question or appointment request. The emergency notice is always at the top.
+
+![The Patient tab: the request form with the 911 and 988 emergency notice](images/patient-tab.png)
+
+**Front desk tab:** the receptionist sees every request waiting for review, with the patient's message, any held time and the drafted reply, which can be edited before it is sent.
+
+![The Front desk tab: 11 requests waiting for review, showing a patient's question about Friday hours and the drafted reply](images/front-desk-tab.png)
 
 ## How to Run
 
