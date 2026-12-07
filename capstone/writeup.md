@@ -28,9 +28,9 @@ Who uses it: Patients and massage clients send requests in writing at any time, 
 Problem: The practice gets about 60 calls a day on its four medical days, and at about four minutes each that is four hours of the only receptionist's day spent on repeat questions instead of the patients at the desk, while after-hours callers give up or call back.
 Model: claude-haiku-5-5
 Prices used: $0.10 per million input tokens and $0.50 per million output tokens.
-Cost per run: $0.00235 — the average of the 10 claude-haiku-5-5 runs in runs/log.jsonl (average 18,226 input and 1,053 output tokens) at the prices above. The emergency-guardrail run never calls Claude, costs $0 and is not counted in the average.
+Cost per run: $0.00241 — the average of the 13 claude-haiku-5-5 runs in runs/log.jsonl (average 18,952 input and 1,039 output tokens) at the prices above. The emergency-guardrail run never calls Claude, costs $0 and is not counted in the average.
 Monthly volume: 1040
-Monthly cost: $2.44 — $0.00235 per run times 1040.
+Monthly cost: $2.51 — $0.00241 per run times 1040.
 
 ## Example Run
 An established patient asking for an annual physical. This is line 4 of runs/log.jsonl, unedited:

@@ -6,7 +6,7 @@ A small family practice with a massage clinic gets about 60 calls a day on its f
 
 ## Demo
 
-Demo video: coming in Week 8 (a narrated screen recording of the tool at work).
+Demo video: [watch the narrated demo](video/demo.mp4) (1 min 51 s, a screen recording of the tool at work). It is a 128 MB file stored with Git LFS; if it does not play on GitHub, use the download button on that page.
 
 Screenshots of the web page:
 
