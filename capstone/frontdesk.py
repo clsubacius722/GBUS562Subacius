@@ -62,6 +62,15 @@ EMERGENCY_RE = re.compile(
     r"|harm(?:ing)?\s+(?:myself|someone|others|other\s+people)|hurt(?:ing)?\s+(?:myself|someone|others)",
     re.IGNORECASE,
 )
+# A past stroke is history, not an emergency ("recovering from a stroke I had last spring",
+# "stroke-recovery massage"). A "stroke" match inside one of these phrases is ignored; any other
+# sign in the same message (slurred speech, a drooping face, a weak arm) still trips the guardrail.
+PAST_STROKE_RE = re.compile(
+    r"(?:recover(?:ing|ed|y)\s+from|history\s+of|after|since)\s+(?:a|an\s+old|(?:my|his|her|their)(?:\s+last)?)\s+stroke\b"
+    r"|\bstroke[-\s]+(?:recovery|rehab\w*|survivor)"
+    r"|\bhad\s+a\s+stroke\s+(?:last\s+\w+|in\s+\d{4}|(?:a\s+few|\w+)\s+(?:days?|weeks?|months?|years?)\s+ago)",
+    re.IGNORECASE,
+)
 EMERGENCY_REPLY = ("If this may be an emergency, please call 911 now or go to the nearest emergency room, and "
                    "don't wait for a reply to this message. If you are having thoughts of harming yourself, call "
                    "or text 988 (Suicide and Crisis Lifeline). Our front desk will also follow up with you. "
@@ -70,8 +79,10 @@ GUARDRAIL_MODEL = "none (emergency guardrail)"
 
 
 def emergency_words(message: str) -> list[str]:
-    """The emergency signs found in a patient's message (empty if none)."""
-    return [m.group(0) for m in EMERGENCY_RE.finditer(message)]
+    """The emergency signs found in a patient's message (empty if none), leaving out a past stroke."""
+    past = [m.span() for m in PAST_STROKE_RE.finditer(message)]
+    return [m.group(0) for m in EMERGENCY_RE.finditer(message)
+            if not any(start <= m.start() and m.end() <= end for start, end in past)]
 
 
 class FrontDeskError(Exception):
